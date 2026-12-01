@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Unofficial fan-made multiple-choice trivia about Jet Lag: The Game.">
+<title>Jet Lag Fan Trivia</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one board-game card on a map-grid table; progress runs along the top as stops on a rail line. */
+:root{
+  --table:#bfe3f2; --grid:#a5d2e6; --card:#fffdf5; --ink:#14213a; --muted:#51607a;
+  --sun:#ffc928; --on-sun:#14213a; --flag:#e5392f; --go:#1f9d6b; --on-solid:#ffffff; --tint:#eef6fa;
+  --display:"Archivo Black","Arial Black",Impact,sans-serif;
+  --body:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --table:#0f2440; --grid:#183357; --card:#1a3458; --ink:#f6f0dc; --muted:#a9b9d3;
+  --sun:#ffc928; --on-sun:#14213a; --flag:#ff6257; --go:#3fc48d; --on-solid:#0f2440; --tint:#22416c; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --table:#0f2440; --grid:#183357; --card:#1a3458; --ink:#f6f0dc; --muted:#a9b9d3;
+  --sun:#ffc928; --on-sun:#14213a; --flag:#ff6257; --go:#3fc48d; --on-solid:#0f2440; --tint:#22416c; color-scheme:dark }
+
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0}
+[hidden]{display:none!important}
+body{
+  background-color:var(--table);
+  background-image:linear-gradient(var(--grid) 2px,transparent 2px),linear-gradient(90deg,var(--grid) 2px,transparent 2px);
+  background-size:56px 56px;
+  color:var(--ink); font-family:var(--body); font-size:17px; line-height:1.5;
+  padding-block:28px 40px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  min-height:100%;
+}
+.wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand b{font-family:var(--display);font-weight:400;font-size:1.05rem;letter-spacing:.02em;text-transform:uppercase}
+.tag{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--ink);color:var(--table);padding:4px 10px;border-radius:999px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);
+  padding:28px;display:flex;flex-direction:column;gap:20px;min-width:0}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2.2rem,9vw,3.6rem);line-height:.98;margin:0;
+  text-transform:uppercase;text-wrap:balance}
+h1 span{background:var(--sun);color:var(--on-sun);padding:0 .15em;border-radius:8px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(1.25rem,4.6vw,1.6rem);line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0;max-width:60ch}
+.muted{color:var(--muted)}
+.label{font-family:var(--mono);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.spread{justify-content:space-between}
+
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--flag);outline-offset:3px}
+.btn{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;font-size:1rem;
+  background:var(--sun);color:var(--on-sun);border:3px solid var(--ink);border-radius:12px;padding:12px 20px;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{font-family:var(--mono);font-size:.9rem;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:8px 16px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+
+/* rail line progress */
+.line{display:flex;align-items:center;gap:0;overflow:hidden;padding:4px 2px}
+.stop{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:3px solid var(--ink);background:var(--card)}
+.stop.now{background:var(--sun)}
+.stop.ok{background:var(--go)}
+.stop.no{background:var(--flag);border-radius:4px}
+.seg-line{flex:1 1 0;height:4px;min-width:2px;background:var(--ink)}
+
+.opts{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media (max-width:560px){.opts{grid-template-columns:1fr}.card{padding:20px}}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-width:0;
+  background:var(--tint);border:3px solid var(--ink);border-radius:12px;padding:12px 14px;font-weight:600;
+  box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.opt:not(:disabled):hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.opt:disabled{cursor:default;box-shadow:none;transform:translate(3px,3px)}
+.opt .key{flex:0 0 auto;font-family:var(--mono);font-weight:500;width:28px;height:28px;display:grid;place-items:center;
+  border:2px solid currentColor;border-radius:8px;font-size:.85rem}
+.opt .txt{min-width:0;overflow-wrap:anywhere}
+.opt.right{background:var(--go);color:var(--on-solid)}
+.opt.wrong{background:var(--flag);color:var(--on-solid)}
+.opt.dim{opacity:.55}
+.verdict{border:3px dashed var(--ink);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.verdict strong{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.03em}
+.big{font-family:var(--display);font-size:clamp(3rem,16vw,5rem);line-height:1}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.review{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.review li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border-top:2px solid var(--tint);padding-top:10px}
+.review .mark{font-family:var(--mono);font-weight:500;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--on-solid)}
+.review .mark.ok{background:var(--go)} .review .mark.no{background:var(--flag)}
+.review small{display:block;color:var(--muted)}
+footer{font-size:.82rem;color:var(--muted);text-align:center}
+footer p{margin:0 auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <b>Jet Lag Fan Trivia</b>
+    <span class="tag">Unofficial fan quiz</span>
+  </div>
+
+  <!-- START -->
+  <section class="card" id="start">
+    <span class="label">Seasons 1 to 19 · spoilers ahead</span>
+    <h1>How well do you know <span>the board?</span></h1>
+    <p>Multiple-choice questions about who got tagged where, who hid longest, and which state claim sealed the game. Four answers, one right.</p>
+    <div>
+      <div class="label" id="lenLabel" style="margin-bottom:8px">Round length</div>
+      <div class="seg" role="group" aria-labelledby="lenLabel" id="lenSeg">
+        <button type="button" id="len10" data-n="10" aria-pressed="true">10 questions</button>
+        <button type="button" id="len20" data-n="20" aria-pressed="false">20 questions</button>
+        <button type="button" id="lenAll" data-n="0" aria-pressed="false">All of them</button>
+      </div>
+    </div>
+    <div class="row spread">
+      <button type="button" class="btn" id="startBtn">Start the round</button>
+      <span class="num muted" id="bestLine"></span>
+    </div>
+  </section>
+
+  <!-- QUESTION -->
+  <section class="card" id="play" hidden>
+    <div class="line" id="line" aria-hidden="true"></div>
+    <div class="row spread">
+      <span class="label" id="qMeta"></span>
+      <span class="num" id="scoreLine"></span>
+    </div>
+    <h2 id="qText" tabindex="-1"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="verdict" id="verdict" hidden aria-live="polite">
+      <strong id="vHead"></strong>
+      <span id="vBody"></span>
+    </div>
+    <div class="row spread">
+      <span class="muted" style="font-size:.85rem">Keys 1 to 4 answer, Enter moves on.</span>
+      <button type="button" class="btn" id="nextBtn" hidden>Next question</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="card" id="done" hidden>
+    <span class="label">Round over</span>
+    <div class="row" style="align-items:baseline">
+      <span class="big num" id="finalScore"></span>
+      <h2 id="rank"></h2>
+    </div>
+    <p id="rankNote" class="muted"></p>
+    <div class="row">
+      <button type="button" class="btn" id="againBtn">Play again</button>
+      <button type="button" class="btn ghost" id="homeBtn">Change round length</button>
+    </div>
+    <ul class="review" id="review"></ul>
+  </section>
+
+  <footer>
+    <p>An unofficial fan-made quiz. Not affiliated with, endorsed by or connected to Jet Lag: The Game, Wendover Productions or Nebula. No show artwork or footage is used.</p>
+  </footer>
+</div>
+
+<script>
+// Each entry: s = season tag, q = question, a = [correct, wrong, wrong, wrong], x = explanation.
+const BANK = [
+ {s:"Season 11",q:"In Tag Eur It 3, which country was Adam in when he was tagged on his first run?",a:["Slovenia","Croatia","Austria","Switzerland"],x:"He was caught at Nova Gorica station, just over the border from Italy."},
+ {s:"Season 11",q:"Where did Tag Eur It 3 begin?",a:["Ferrara","Charleville-Mézières","Lucerne","Milan"],x:"The third tag season moved south and started in Ferrara, Italy."},
+ {s:"Season 11",q:"What was Ben's target destination in Tag Eur It 3?",a:["Capri","Lyon","Bratislava","Zermatt"],x:"Ben was aiming for Capri, Sam for Lyon and Adam for Bratislava."},
+ {s:"Season 11",q:"Sam won Tag Eur It 3 after being tagged with under an hour left. Where?",a:["Hospental Castle","Trento station","Castelfranco Veneto","Lyon Part-Dieu"],x:"He built a multi-hour gap and made it to Hospental, Switzerland."},
+ {s:"Season 11",q:"In Tag Eur It 3, what kind of challenge did Sam fail near Bassano del Grappa, earning a time penalty?",a:["A puzzle box","A pasta-eating race","A bell tower climb","A gondola row"],x:"The failed puzzle box cost him time before he was tagged in Trento."},
+ {s:"Season 1",q:"Who was the guest in the very first season, Connect 4?",a:["Brian McManus","Joseph Pisenti","Toby Hendy","Scotty Allen"],x:"Brian McManus teamed up with Sam."},
+ {s:"Season 1",q:"Which state capital claim completed four in a row and won Connect 4?",a:["Helena, Montana","Boise, Idaho","Cheyenne, Wyoming","Salt Lake City, Utah"],x:"Sam and Brian drew a card that let them claim Montana on the spot."},
+ {s:"Season 1",q:"Where did Connect 4 start?",a:["Chicago O'Hare","Denver International","Times Square","Los Angeles Union Station"],x:"Both teams set off from O'Hare, in a state that could not be claimed."},
+ {s:"Season 2",q:"Circumnavigation started and finished in which city?",a:["Denver","Chicago","New York","San Francisco"],x:"The race around the world was a loop from Denver back to Denver."},
+ {s:"Season 2",q:"Where did Sam and Joseph gamble away their budget in Circumnavigation?",a:["Singapore","Dubai","Las Vegas","Monaco"],x:"Both teams reached Singapore, where the bet went badly."},
+ {s:"Season 2",q:"Who was the guest in Circumnavigation?",a:["Joseph Pisenti","Brian McManus","Tom Scott","Michelle Khare"],x:"Joseph Pisenti raced with Sam against Adam and Ben."},
+ {s:"Season 3",q:"The first Tag Eur It began in which French town?",a:["Charleville-Mézières","Bar-le-Duc","Lille","Metz"],x:"The Place Ducale there also opened seasons 7 and 15."},
+ {s:"Season 3",q:"Who won the first Tag Eur It?",a:["Adam","Ben","Sam","Nobody, it was a draw"],x:"Adam reached his win area near Champagne-Ardenne TGV and Ben could not get out of it in time."},
+ {s:"Season 3",q:"In the first Tag Eur It, Ben was caught early while trying to board a train to Kortrijk. Which city was he in?",a:["Lille","Calais","Brussels","Paris"],x:"He was tagged in Lille before the train left."},
+ {s:"Season 3",q:"At which station was Adam caught after running toward Paris in the first Tag Eur It?",a:["Massy-Palaiseau","Gare de Lyon","Meuse TGV","Marne-la-Vallée"],x:"He was tagged at Massy-Palaiseau, south of Paris."},
+ {s:"Season 4",q:"Where did Battle 4 America kick off?",a:["Times Square","Chicago O'Hare","The Las Vegas Strip","The Golden Gate Bridge"],x:"The four-day state-claiming game began in New York."},
+ {s:"Season 4",q:"Which state did Adam and Ben claim for the area bonus on the way to winning Battle 4 America?",a:["Alaska","Texas","California","Montana"],x:"Alaska's size swung the bonus and they won 14 to 9."},
+ {s:"Season 5",q:"Race to the End of the World started at which point in New Zealand?",a:["Cape Reinga","Auckland","Wellington","Bluff"],x:"The race ran from Cape Reinga in the far north to Bluff in the far south."},
+ {s:"Season 5",q:"Who won Race to the End of the World?",a:["Sam and Toby","Adam and Ben","Sam and Brian","Adam and Toby"],x:"Sam and Toby Hendy took an early ferry lead and survived a late curse."},
+ {s:"Season 6",q:"Who was the guest in Capture the Flag across Japan?",a:["Scotty Allen","Toby Hendy","Tom Scott","Michael Downie"],x:"Scotty Allen of Strange Parts teamed up with Sam."},
+ {s:"Season 7",q:"Where did Ben hide in Metz during his winning run in Tag Eur It 2?",a:["A photo booth","A luggage locker room","A cathedral confessional","A bakery storeroom"],x:"He waited in a station photo booth, then caught a train to Bar-le-Duc."},
+ {s:"Season 7",q:"What was Adam's destination in Tag Eur It 2?",a:["Borkum","Jersey","Zermatt","Capri"],x:"Adam needed the German island of Borkum. Sam had Jersey and Ben had Zermatt."},
+ {s:"Season 7",q:"Train cancellations stranded Sam at which station in Tag Eur It 2, where he was tagged?",a:["'s-Hertogenbosch","Emden","Meuse TGV","Howald"],x:"He got stuck at 's-Hertogenbosch in the Netherlands."},
+ {s:"Season 7",q:"Adam was tagged in Tag Eur It 2 while waiting for what?",a:["A ferry","A delayed TGV","A rental bike","A cable car"],x:"He had made it to Emden, the last stop before Borkum."},
+ {s:"Season 8",q:"Arctic Escape was a race from Utqiagvik, Alaska to where?",a:["Key West, Florida","San Diego, California","Brownsville, Texas","Miami Beach, Florida"],x:"Top of Alaska to the bottom of Florida."},
+ {s:"Season 8",q:"Who partnered with Sam to win Arctic Escape?",a:["Michelle Khare","Toby Hendy","Amy Muller","Brian McManus"],x:"Sam and Michelle stole tickets twice and reached Key West first."},
+ {s:"Season 9",q:"The first Hide + Seek season took place in which country?",a:["Switzerland","Japan","Austria","United Kingdom"],x:"It started in Lucerne and ran across the Swiss rail network."},
+ {s:"Season 9",q:"Where did Adam make his final, unfound hide to win the first Hide + Seek?",a:["Steffisburg","Winterthur","Merlischachen","Zug"],x:"He travelled to Thun and then ran to Steffisburg."},
+ {s:"Seasons 9 and 11",q:"Which Swiss village was both an Adam hiding spot in Hide + Seek and the place Sam was tagged to win Tag Eur It 3?",a:["Hospental","Andermatt","Zermatt","Thun"],x:"Hospental Castle features in both seasons."},
+ {s:"Season 9",q:"In the first Hide + Seek, the seekers searched woodland for more than five hours looking for Sam. Which city was he in?",a:["Winterthur","Lucerne","Bern","Basel"],x:"Sam's Winterthur hide lasted 7 hours 23 minutes."},
+ {s:"Season 10",q:"What was the final score when Sam and Toby won Au$tralia?",a:["4 to 3","5 to 2","6 to 1","4 to 4 with a tiebreak"],x:"A late run to the Gold Coast Airport border claimed Queensland and New South Wales."},
+ {s:"Guests",q:"Which guest played in both the New Zealand and Australia seasons?",a:["Toby Hendy","Michelle Khare","Tom Scott","Amy Muller"],x:"Toby Hendy won both seasons 5 and 10 with Sam."},
+ {s:"Season 12",q:"Ben won Hide + Seek: Japan with a hide of how long?",a:["13 hours 9 minutes","9 hours 59 minutes","11 hours 21 minutes","10 hours 46 minutes"],x:"The other three times are real runs from the same season."},
+ {s:"Season 12",q:"In Hide + Seek: Japan, the seekers rode a train straight to Sam's exact hiding spot. Which station was it?",a:["Higashi-Narita","Izu-Kōgen","Saruhashi","Kawagoe"],x:"His first run ended at Higashi-Narita after 7 hours 42 minutes."},
+ {s:"Season 13",q:"Tom Scott's first season as a guest was which game?",a:["Schengen Showdown","Hide + Seek UK","Snake","Tag Eur It: All Stars"],x:"He teamed with Sam to claim Schengen countries."},
+ {s:"Season 13",q:"How did Schengen Showdown finish?",a:["Adam and Ben won 10 to 7","Sam and Tom won 10 to 7","Adam and Ben won 14 to 9","Sam and Tom won 4 to 3"],x:"Sam and Tom conceded after Adam and Ben stole countries and claimed Norway."},
+ {s:"NYC special",q:"Who was the guest in the two-part Hide + Seek NYC special?",a:["Amy Muller","Michelle Khare","Toby Hendy","Tom Scott"],x:"Amy Muller teamed with Adam. Sam and Ben won."},
+ {s:"Season 14",q:"Snake was played on the rail network of which country?",a:["South Korea","Taiwan","Japan","Switzerland"],x:"It started at Yongsan Station in Seoul."},
+ {s:"Season 14",q:"How long was Adam's winning line in Snake?",a:["867.3 km","498.2 km","456.8 km","247.8 km"],x:"The other three distances are the losing runs from the same season."},
+ {s:"Season 15",q:"Who was Ben's partner in Tag Eur It: All Stars?",a:["Brian McManus","Toby Hendy","Michelle Khare","Tom Scott"],x:"Ben and Brian were named runners-up."},
+ {s:"Season 15",q:"Where did Adam and Michelle finish to win Tag Eur It: All Stars?",a:["Gornergrat Observatory, Zermatt","Hospental Castle","Strasbourg Cathedral","Zurich Airport"],x:"They went nonstop from Strasbourg to Zermatt."},
+ {s:"Season 16",q:"Where did Adam hide for his winning 12 hours 28 minutes in Hide + Seek UK?",a:["Scarborough","Hebden Bridge","Dunbar","Kendal"],x:"The other three were Ben and Sam hiding spots."},
+ {s:"Season 16",q:"In Hide + Seek UK, what did the seekers use to work out Ben's station early when he hid in Kendal?",a:["A weather radar map","A bus timetable","A church bell recording","The shadow in his photo"],x:"The radar gave him away and the run lasted only 6 hours 11 minutes."},
+ {s:"Season 16",q:"Near Milton Keynes in Hide + Seek UK, what did Sam accidentally show in a photo?",a:["A nearby bank","A football stadium","A pub sign","A red phone box"],x:"The bank narrowed down his location."},
+ {s:"Season 16",q:"Ben's last hide in Hide + Seek UK fell just short of Adam's time. Where was it?",a:["Dumfries","Dunbar","Scarborough","Milton Keynes"],x:"He reached 12 hours 6 minutes, 22 minutes short."},
+ {s:"Season 17",q:"Who was the guest in Taiwan: Rail Rush?",a:["Michael Downie","Scotty Allen","Tom Scott","Joseph Pisenti"],x:"Michael Downie teamed up with Sam."},
+ {s:"Season 17",q:"What was the final score in Taiwan: Rail Rush?",a:["127 to 90","14 to 9","11 to 8","10 to 7"],x:"Adam and Ben won and Sam and Michael conceded. The other scores are from other seasons."},
+ {s:"Season 18",q:"In Stateside Scramble, which state did Adam and Ben claim with a wild card challenge at a Margaritaville?",a:["New Jersey","Florida","South Carolina","Tennessee"],x:"It was the Margaritaville in Atlantic City. South Carolina came later that day in Myrtle Beach."},
+ {s:"Season 18",q:"Who returned as Sam's partner for Stateside Scramble?",a:["Amy Muller","Michelle Khare","Brian McManus","Toby Hendy"],x:"Amy Muller came back after the NYC special. Adam and Ben won 11 to 8."},
+ {s:"Season 19",q:"Japanorama is a race from Japan's southernmost JR station to which northern terminus?",a:["Wakkanai","Sapporo","Hakodate","Aomori"],x:"From Nishi-Ōyama in Kagoshima to Wakkanai in Hokkaido."},
+ {s:"Season 19",q:"What were the teams in Japanorama?",a:["Adam and Tom against Sam and Ben","Sam and Tom against Adam and Ben","Ben and Tom against Sam and Adam","Every player for themselves"],x:"Tom Scott came back to face his former teammate Sam."},
+ {s:"The show",q:"What is the companion podcast called?",a:["The Layover","The Stopover","Gate Change","Final Call"],x:"The Layover started alongside season 5."},
+ {s:"The show",q:"Which earlier series had Adam and Ben chasing Sam as he tried to break obscure state laws?",a:["Crime Spree","Law Lag","State Lines","The Getaway"],x:"Parts of the format were worked out during Half as Interesting's Crime Spree."},
+ {s:"The show",q:"Alongside The Amazing Race, which TV show has Sam cited as an inspiration?",a:["Taskmaster","Survivor","The Mole","Top Gear"],x:"Taskmaster's influence shows up in the challenge design."},
+ {s:"The show",q:"Which award did the show win by popular vote in 2025?",a:["A Webby","A Streamy","An Emmy","A BAFTA"],x:"It won a People's Voice Webby. It was nominated for a Streamy for editing in 2023."},
+ {s:"The show",q:"Which game was turned into the first home version you can buy and play yourself?",a:["Hide and Seek","Tag","Snake","Connect 4"],x:"The Hide and Seek transit game came out in November 2024."},
+ {s:"The show",q:"How long after the Nebula release does an episode usually reach YouTube?",a:["One week","One day","Two weeks","One month"],x:"Episodes go to Nebula first, then YouTube a week later."},
+ {s:"Guests",q:"Which guest appeared in Connect 4, Battle 4 America and Tag Eur It: All Stars?",a:["Brian McManus","Toby Hendy","Michelle Khare","Joseph Pisenti"],x:"Brian was the show's first guest and came back twice."}
+];
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k, v); } catch(e){} } };
+
+let roundLen = 10, round = [], idx = 0, score = 0, log = [], answered = false;
+
+function show(id){ ["start","play","done"].forEach(s => $(s).hidden = s !== id); }
+
+function bestLine(){
+  const b = store.get("jlft-best");
+  $("bestLine").textContent = b ? "Your best: " + b + "%" : "";
+}
+
+function startRound(){
+  const n = roundLen || BANK.length;
+  round = shuffle(BANK).slice(0, Math.min(n, BANK.length)).map(q => ({ ...q, opts: shuffle(q.a) }));
+  idx = 0; score = 0; log = [];
+  show("play"); renderQ();
+}
+
+function renderLine(){
+  const line = $("line"); line.textContent = "";
+  round.forEach((_, i) => {
+    if (i) { const s = document.createElement("span"); s.className = "seg-line"; line.appendChild(s); }
+    const d = document.createElement("span");
+    d.className = "stop" + (i < log.length ? (log[i].ok ? " ok" : " no") : i === idx ? " now" : "");
+    line.appendChild(d);
+  });
+}
+
+function renderQ(){
+  const q = round[idx]; answered = false;
+  renderLine();
+  $("qMeta").textContent = q.s + " · question " + (idx + 1) + " of " + round.length;
+  $("scoreLine").textContent = score + " correct";
+  $("qText").textContent = q.q;
+  const box = $("opts"); box.textContent = "";
+  q.opts.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt"; b.id = "opt" + i;
+    const k = document.createElement("span"); k.className = "key"; k.textContent = "ABCD"[i];
+    const x = document.createElement("span"); x.className = "txt"; x.textContent = t;
+    b.append(k, x);
+    b.addEventListener("click", () => answer(i));
+    box.appendChild(b);
+  });
+  $("verdict").hidden = true; $("nextBtn").hidden = true;
+}
+
+function answer(i){
+  if (answered) return; answered = true;
+  const q = round[idx], right = q.opts.indexOf(q.a[0]), ok = i === right;
+  if (ok) score++;
+  log.push({ q: q.q, ok, picked: q.opts[i], correct: q.a[0] });
+  [...$("opts").children].forEach((b, j) => {
+    b.disabled = true;
+    const key = b.querySelector(".key");
+    if (j === right) { b.classList.add("right"); key.textContent = "✓"; }
+    else if (j === i) { b.classList.add("wrong"); key.textContent = "✗"; }
+    else b.classList.add("dim");
+  });
+  $("vHead").textContent = ok ? "Correct" : "Not this time. It was " + q.a[0] + ".";
+  $("vBody").textContent = q.x;
+  $("verdict").hidden = false;
+  $("scoreLine").textContent = score + " correct";
+  const nb = $("nextBtn");
+  nb.textContent = idx === round.length - 1 ? "See your result" : "Next question";
+  nb.hidden = false; nb.focus();
+  renderLine();
+}
+
+function next(){
+  if (!answered) return;
+  if (idx < round.length - 1) { idx++; renderQ(); $("qText").focus(); }
+  else finish();
+}
+
+function finish(){
+  const pct = Math.round(score / round.length * 100);
+  const best = parseInt(store.get("jlft-best") || "0", 10);
+  if (pct > best) store.set("jlft-best", String(pct));
+  $("finalScore").textContent = score + "/" + round.length;
+  const tiers = [
+    [100, "Flawless run", "Not a single wrong turn."],
+    [80, "Final-day contender", "You would be very hard to catch."],
+    [60, "Solid seeker", "You know the map. A few stations got away."],
+    [40, "Missed the connection", "Close on a few, but the train left without you."],
+    [0, "Stranded at the station", "Time for a rewatch before the next round."]
+  ];
+  const t = tiers.find(t => pct >= t[0]);
+  $("rank").textContent = t[1];
+  $("rankNote").textContent = t[2] + (pct > best && best > 0 ? " That beats your previous best of " + best + "%." : "");
+  const ul = $("review"); ul.textContent = "";
+  log.forEach(r => {
+    const li = document.createElement("li");
+    const m = document.createElement("span"); m.className = "mark " + (r.ok ? "ok" : "no"); m.textContent = r.ok ? "✓" : "✗";
+    const d = document.createElement("div"); d.textContent = r.q;
+    const s = document.createElement("small");
+    s.textContent = r.ok ? r.correct : "You said " + r.picked + ". Answer: " + r.correct;
+    d.appendChild(s); li.append(m, d); ul.appendChild(li);
+  });
+  show("done");
+}
+
+$("lenSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  roundLen = parseInt(b.dataset.n, 10);
+  [...$("lenSeg").children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+});
+$("lenAll").textContent = "All " + BANK.length;
+$("startBtn").addEventListener("click", startRound);
+$("nextBtn").addEventListener("click", next);
+$("againBtn").addEventListener("click", startRound);
+$("homeBtn").addEventListener("click", () => { bestLine(); show("start"); });
+document.addEventListener("keydown", e => {
+  if ($("play").hidden) return;
+  if (!answered && e.key >= "1" && e.key <= "4") { e.preventDefault(); answer(parseInt(e.key, 10) - 1); }
+  else if (!answered && /^[a-d]$/i.test(e.key)) { e.preventDefault(); answer("abcd".indexOf(e.key.toLowerCase())); }
+  else if (answered && e.key === "Enter" && document.activeElement !== $("nextBtn")) { e.preventDefault(); next(); }
+});
+bestLine();
+</script>
+</body>
+</html>
