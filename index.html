@@ -74,7 +74,29 @@ button:focus-visible{outline:3px solid var(--flag);outline-offset:3px}
 .seg-line{flex:1 1 0;height:4px;min-width:2px;background:var(--ink)}
 
 .opts{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-@media (max-width:560px){.opts{grid-template-columns:1fr}.card{padding:20px}}
+.bar{height:14px;border:3px solid var(--ink);border-radius:999px;background:var(--card);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);border-right:3px solid var(--ink)}
+.meta{flex-wrap:nowrap}
+.meta .label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta .num{white-space:nowrap}
+@media (hover:none),(pointer:coarse){.kbd-hint{display:none}}
+@media (max-width:560px){
+  body{padding-block:10px 16px;font-size:16px;background-size:44px 44px}
+  .wrap{gap:10px}
+  .brand{flex-wrap:nowrap}
+  .brand b{font-size:.85rem;white-space:nowrap}
+  .tag{font-size:.6rem;padding:3px 8px;white-space:nowrap}
+  .card{padding:16px;gap:14px;border-radius:16px;box-shadow:4px 4px 0 var(--ink)}
+  .opts{grid-template-columns:1fr;gap:10px}
+  .opt{padding:11px 12px}
+  h2{font-size:1.2rem}
+  .stop{width:13px;height:13px}
+  .verdict{padding:10px 12px}
+  .actions .btn{flex:1 1 auto}
+  .kbd-hint{display:none}
+  .verdict strong{font-size:.85rem}
+  footer{font-size:.72rem}
+}
 .opt{display:flex;gap:12px;align-items:center;text-align:left;min-width:0;
   background:var(--tint);border:3px solid var(--ink);border-radius:12px;padding:12px 14px;font-weight:600;
   box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -130,7 +152,7 @@ footer p{margin:0 auto}
   <!-- QUESTION -->
   <section class="card" id="play" hidden>
     <div class="line" id="line" aria-hidden="true"></div>
-    <div class="row spread">
+    <div class="row spread meta">
       <span class="label" id="qMeta"></span>
       <span class="num" id="scoreLine"></span>
     </div>
@@ -140,8 +162,8 @@ footer p{margin:0 auto}
       <strong id="vHead"></strong>
       <span id="vBody"></span>
     </div>
-    <div class="row spread">
-      <span class="muted" style="font-size:.85rem">Keys 1 to 4 answer, Enter moves on.</span>
+    <div class="row spread actions">
+      <span class="muted kbd-hint" style="font-size:.85rem">Keys 1 to 4 answer, Enter moves on.</span>
       <button type="button" class="btn" id="nextBtn" hidden>Next question</button>
     </div>
   </section>
@@ -413,6 +435,14 @@ function startRound(){
 
 function renderLine(){
   const line = $("line"); line.textContent = "";
+  if (round.length > 20) {
+    line.className = "bar";
+    const fill = document.createElement("i");
+    fill.style.width = (log.length / round.length * 100) + "%";
+    line.appendChild(fill);
+    return;
+  }
+  line.className = "line";
   round.forEach((_, i) => {
     if (i) { const s = document.createElement("span"); s.className = "seg-line"; line.appendChild(s); }
     const d = document.createElement("span");
@@ -424,7 +454,7 @@ function renderLine(){
 function renderQ(){
   const q = round[idx]; answered = false;
   renderLine();
-  $("qMeta").textContent = q.s + " · question " + (idx + 1) + " of " + round.length;
+  $("qMeta").textContent = q.s + " · " + (idx + 1) + " of " + round.length;
   $("scoreLine").textContent = score + " correct";
   $("qText").textContent = q.q;
   const box = $("opts"); box.textContent = "";
@@ -452,7 +482,7 @@ function answer(i){
     else if (j === i) { b.classList.add("wrong"); key.textContent = "✗"; }
     else b.classList.add("dim");
   });
-  $("vHead").textContent = ok ? "Correct" : "Not this time. It was " + q.a[0] + ".";
+  $("vHead").textContent = ok ? "Correct" : "Not quite";
   $("vBody").textContent = q.x;
   $("verdict").hidden = false;
   $("scoreLine").textContent = score + " correct";
