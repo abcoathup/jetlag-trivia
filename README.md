@@ -6,7 +6,7 @@ Play: https://abcoathup.github.io/jetlag-trivia/
 
 ## Unofficial
 
-This is a fan project. It is not affiliated with, endorsed by or connected to Jet Lag: The Game, Wendover Productions or Nebula. No show artwork or footage is used.
+Unofficial. Not affiliated with Jet Lag: The Game.
 
 ## How it works
 
