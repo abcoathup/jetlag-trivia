@@ -7,7 +7,7 @@
 <title>Jet Lag Fan Trivia</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: one board-game card on a map-grid table; progress runs along the top as stops on a rail line. */
+/* Layout: one board-game card on a map-grid table; the rail line along the top counts stops to the next ten-in-a-row celebration. */
 :root{
   --table:#bfe3f2; --grid:#a5d2e6; --card:#fffdf5; --ink:#14213a; --muted:#51607a;
   --sun:#ffc928; --on-sun:#14213a; --flag:#e5392f; --go:#1f9d6b; --on-solid:#ffffff; --tint:#eef6fa;
@@ -61,9 +61,6 @@ button:focus-visible{outline:3px solid var(--flag);outline-offset:3px}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
 .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .btn.ghost{background:var(--card);color:var(--ink)}
-.seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg button{font-family:var(--mono);font-size:.9rem;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:8px 16px}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card)}
 
 /* rail line progress */
 .line{display:flex;align-items:center;gap:0;overflow:hidden;padding:4px 2px}
@@ -73,9 +70,13 @@ button:focus-visible{outline:3px solid var(--flag);outline-offset:3px}
 .stop.no{background:var(--flag);border-radius:4px}
 .seg-line{flex:1 1 0;height:4px;min-width:2px;background:var(--ink)}
 
+.stop.goal{width:22px;height:22px;border-radius:6px;transform:rotate(45deg);margin:0 3px}
+.stop.goal.ok{background:var(--sun)}
 .opts{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-.bar{height:14px;border:3px solid var(--ink);border-radius:999px;background:var(--card);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--sun);border-right:3px solid var(--ink)}
+.verdict.party{border-style:solid;background:var(--sun);color:var(--on-sun);border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.verdict.party strong{font-size:1.25rem}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.miss{border:3px solid var(--ink);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;background:var(--tint)}
 .meta{flex-wrap:nowrap}
 .meta .label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meta .num{white-space:nowrap}
@@ -91,6 +92,8 @@ button:focus-visible{outline:3px solid var(--flag);outline-offset:3px}
   .opt{padding:11px 12px}
   h2{font-size:1.2rem}
   .stop{width:13px;height:13px}
+  .stop.goal{width:18px;height:18px}
+  .verdict.party strong{font-size:1.05rem}
   .verdict{padding:10px 12px}
   .actions .btn{flex:1 1 auto}
   .kbd-hint{display:none}
@@ -124,6 +127,7 @@ footer p{margin:0 auto}
 
 </head>
 <body>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
 <div class="wrap">
   <div class="brand">
     <b>Jet Lag Fan Trivia</b>
@@ -133,18 +137,10 @@ footer p{margin:0 auto}
   <!-- START -->
   <section class="card" id="start">
     <span class="label">Seasons 1 to 19 · spoilers ahead</span>
-    <h1>How well do you know <span>the board?</span></h1>
-    <p>Multiple-choice questions about who got tagged where, who hid longest, and which state claim sealed the game. Four answers, one right.</p>
-    <div>
-      <div class="label" id="lenLabel" style="margin-bottom:8px">Round length</div>
-      <div class="seg" role="group" aria-labelledby="lenLabel" id="lenSeg">
-        <button type="button" id="len10" data-n="10" aria-pressed="true">10 questions</button>
-        <button type="button" id="len20" data-n="20" aria-pressed="false">20 questions</button>
-        <button type="button" id="lenAll" data-n="0" aria-pressed="false">All of them</button>
-      </div>
-    </div>
+    <h1>How far can you <span>run?</span></h1>
+    <p>Answer until you get one wrong. Four answers, one right, and a celebration every ten in a row.</p>
     <div class="row spread">
-      <button type="button" class="btn" id="startBtn">Start the round</button>
+      <button type="button" class="btn" id="startBtn">Start your run</button>
       <span class="num muted" id="bestLine"></span>
     </div>
   </section>
@@ -170,17 +166,20 @@ footer p{margin:0 auto}
 
   <!-- RESULT -->
   <section class="card" id="done" hidden>
-    <span class="label">Round over</span>
+    <span class="label" id="doneLabel">Run over</span>
     <div class="row" style="align-items:baseline">
-      <span class="big num" id="finalScore"></span>
+      <span class="big" id="finalScore"></span>
       <h2 id="rank"></h2>
     </div>
     <p id="rankNote" class="muted"></p>
-    <div class="row">
-      <button type="button" class="btn" id="againBtn">Play again</button>
-      <button type="button" class="btn ghost" id="homeBtn">Change round length</button>
+    <div class="miss" id="miss" hidden>
+      <span class="label">The one that got you</span>
+      <strong id="missQ"></strong>
+      <span id="missA"></span>
     </div>
-    <ul class="review" id="review"></ul>
+    <div class="row actions">
+      <button type="button" class="btn" id="againBtn">Run again</button>
+    </div>
   </section>
 
   <footer>
@@ -417,45 +416,46 @@ const $ = id => document.getElementById(id);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k, v); } catch(e){} } };
 
-let roundLen = 10, round = [], idx = 0, score = 0, log = [], answered = false;
+let deck = [], idx = 0, streak = 0, answered = false, lastOk = false, miss = null, confettiRaf = 0;
+
+const MILESTONES = { 10: "Left the station", 20: "Made the connection", 30: "Crossed the border", 40: "Hard to catch", 50: "Fifty and still running", 100: "A hundred in a row" };
 
 function show(id){ ["start","play","done"].forEach(s => $(s).hidden = s !== id); }
+function best(){ return parseInt(store.get("jlft-best-run") || "0", 10) || 0; }
 
 function bestLine(){
-  const b = store.get("jlft-best");
-  $("bestLine").textContent = b ? "Your best: " + b + "%" : "";
+  const b = best();
+  $("bestLine").textContent = b ? "Best run: " + b : "";
 }
 
-function startRound(){
-  const n = roundLen || BANK.length;
-  round = shuffle(BANK).slice(0, Math.min(n, BANK.length)).map(q => ({ ...q, opts: shuffle(q.a) }));
-  idx = 0; score = 0; log = [];
+function startRun(){
+  deck = shuffle(BANK).map(q => ({ ...q, opts: shuffle(q.a) }));
+  idx = 0; streak = 0; miss = null;
+  stopConfetti();
   show("play"); renderQ();
 }
 
+// Ten stops: how far through the current ten the run is. The last stop is the celebration.
 function renderLine(){
   const line = $("line"); line.textContent = "";
-  if (round.length > 20) {
-    line.className = "bar";
-    const fill = document.createElement("i");
-    fill.style.width = (log.length / round.length * 100) + "%";
-    line.appendChild(fill);
-    return;
-  }
-  line.className = "line";
-  round.forEach((_, i) => {
+  const full = answered && lastOk && streak % 10 === 0;
+  const done = full ? 10 : streak % 10;
+  for (let i = 0; i < 10; i++) {
     if (i) { const s = document.createElement("span"); s.className = "seg-line"; line.appendChild(s); }
     const d = document.createElement("span");
-    d.className = "stop" + (i < log.length ? (log[i].ok ? " ok" : " no") : i === idx ? " now" : "");
+    let c = "stop" + (i === 9 ? " goal" : "");
+    if (i < done) c += " ok";
+    else if (i === done) c += answered && !lastOk ? " no" : " now";
+    d.className = c;
     line.appendChild(d);
-  });
+  }
 }
 
 function renderQ(){
-  const q = round[idx]; answered = false;
+  const q = deck[idx]; answered = false;
   renderLine();
-  $("qMeta").textContent = q.s + " · " + (idx + 1) + " of " + round.length;
-  $("scoreLine").textContent = score + " correct";
+  $("qMeta").textContent = q.s + " · question " + (idx + 1);
+  $("scoreLine").textContent = "Streak " + streak;
   $("qText").textContent = q.q;
   const box = $("opts"); box.textContent = "";
   q.opts.forEach((t, i) => {
@@ -467,14 +467,14 @@ function renderQ(){
     b.addEventListener("click", () => answer(i));
     box.appendChild(b);
   });
-  $("verdict").hidden = true; $("nextBtn").hidden = true;
+  $("verdict").hidden = true; $("verdict").classList.remove("party"); $("nextBtn").hidden = true;
 }
 
 function answer(i){
   if (answered) return; answered = true;
-  const q = round[idx], right = q.opts.indexOf(q.a[0]), ok = i === right;
-  if (ok) score++;
-  log.push({ q: q.q, ok, picked: q.opts[i], correct: q.a[0] });
+  const q = deck[idx], right = q.opts.indexOf(q.a[0]), ok = i === right;
+  lastOk = ok;
+  if (ok) streak++; else miss = { q: q.q, picked: q.opts[i], correct: q.a[0], x: q.x };
   [...$("opts").children].forEach((b, j) => {
     b.disabled = true;
     const key = b.querySelector(".key");
@@ -482,59 +482,103 @@ function answer(i){
     else if (j === i) { b.classList.add("wrong"); key.textContent = "✗"; }
     else b.classList.add("dim");
   });
-  $("vHead").textContent = ok ? "Correct" : "Not quite";
-  $("vBody").textContent = q.x;
+  const milestone = ok && streak % 10 === 0;
+  const last = idx === deck.length - 1;
+  if (milestone) {
+    $("vHead").textContent = streak + " in a row!";
+    $("vBody").textContent = (MILESTONES[streak] || "Still running") + ". " + q.x;
+    $("verdict").classList.add("party");
+    celebrate();
+  } else {
+    $("vHead").textContent = ok ? "Correct" : "Run over";
+    $("vBody").textContent = q.x;
+  }
   $("verdict").hidden = false;
-  $("scoreLine").textContent = score + " correct";
+  $("scoreLine").textContent = "Streak " + streak;
   const nb = $("nextBtn");
-  nb.textContent = idx === round.length - 1 ? "See your result" : "Next question";
+  nb.textContent = !ok || last ? "See your run" : milestone ? "Keep going" : "Next question";
   nb.hidden = false; nb.focus();
   renderLine();
 }
 
 function next(){
   if (!answered) return;
-  if (idx < round.length - 1) { idx++; renderQ(); $("qText").focus(); }
+  if (lastOk && idx < deck.length - 1) { idx++; renderQ(); $("qText").focus(); }
   else finish();
 }
 
 function finish(){
-  const pct = Math.round(score / round.length * 100);
-  const best = parseInt(store.get("jlft-best") || "0", 10);
-  if (pct > best) store.set("jlft-best", String(pct));
-  $("finalScore").textContent = score + "/" + round.length;
+  stopConfetti();
+  const prev = best();
+  if (streak > prev) store.set("jlft-best-run", String(streak));
+  const perfect = !miss;
+  $("doneLabel").textContent = perfect ? "Every question answered" : "Run over";
+  $("finalScore").textContent = streak;
   const tiers = [
-    [100, "Flawless run", "Not a single wrong turn."],
-    [80, "Final-day contender", "You would be very hard to catch."],
-    [60, "Solid seeker", "You know the map. A few stations got away."],
-    [40, "Missed the connection", "Close on a few, but the train left without you."],
-    [0, "Stranded at the station", "Time for a rewatch before the next round."]
+    [100, "Legend of the board", "A hundred or more without a wrong turn."],
+    [50, "Uncatchable", "The chasers gave up a long time ago."],
+    [30, "Final-day contender", "You would be very hard to catch."],
+    [20, "Made the connection", "Two celebrations deep. You know the map."],
+    [10, "Left the station", "A full ten in a row before the tag."],
+    [5, "Tagged in the first hour", "A decent head start, then caught."],
+    [1, "Missed the connection", "A short run. The train left without you."],
+    [0, "Stranded at the station", "Tagged before you left the platform."]
   ];
-  const t = tiers.find(t => pct >= t[0]);
-  $("rank").textContent = t[1];
-  $("rankNote").textContent = t[2] + (pct > best && best > 0 ? " That beats your previous best of " + best + "%." : "");
-  const ul = $("review"); ul.textContent = "";
-  log.forEach(r => {
-    const li = document.createElement("li");
-    const m = document.createElement("span"); m.className = "mark " + (r.ok ? "ok" : "no"); m.textContent = r.ok ? "✓" : "✗";
-    const d = document.createElement("div"); d.textContent = r.q;
-    const s = document.createElement("small");
-    s.textContent = r.ok ? r.correct : "You said " + r.picked + ". Answer: " + r.correct;
-    d.appendChild(s); li.append(m, d); ul.appendChild(li);
-  });
+  const t = tiers.find(t => streak >= t[0]);
+  $("rank").textContent = perfect ? "A perfect run" : t[1];
+  let note = perfect ? "All " + deck.length + " questions right. There is nothing left to ask you." : t[2];
+  if (streak > prev && prev > 0) note += " That beats your best of " + prev + ".";
+  else if (prev > streak) note += " Your best is " + prev + ".";
+  $("rankNote").textContent = note;
+  $("miss").hidden = perfect;
+  if (miss) {
+    $("missQ").textContent = miss.q;
+    $("missA").textContent = "You said " + miss.picked + ". It was " + miss.correct + ". " + miss.x;
+  }
   show("done");
 }
 
-$("lenSeg").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  roundLen = parseInt(b.dataset.n, 10);
-  [...$("lenSeg").children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-});
-$("lenAll").textContent = "All " + BANK.length;
-$("startBtn").addEventListener("click", startRound);
+// Confetti: flat paper rectangles in the page palette, for about three seconds.
+function stopConfetti(){
+  cancelAnimationFrame(confettiRaf); confettiRaf = 0;
+  $("confetti").hidden = true;
+}
+function celebrate(){
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("confetti"), ctx = c.getContext && c.getContext("2d");
+  if (!ctx) return;
+  stopConfetti();
+  const css = getComputedStyle(document.documentElement);
+  const cols = ["--sun", "--flag", "--go", "--ink", "--card"].map(v => css.getPropertyValue(v).trim() || "#ffc928");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; c.hidden = false;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.min(160, Math.round(W / 4) + 60);
+  const bits = Array.from({ length: n }, () => ({
+    x: Math.random() * W, y: -20 - Math.random() * H * 0.6,
+    w: 6 + Math.random() * 8, h: 10 + Math.random() * 10,
+    vx: -1.5 + Math.random() * 3, vy: 2.5 + Math.random() * 4,
+    r: Math.random() * Math.PI, vr: -0.2 + Math.random() * 0.4,
+    col: cols[Math.floor(Math.random() * cols.length)]
+  }));
+  const t0 = performance.now(), DUR = 3200;
+  (function frame(now){
+    const t = now - t0;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = t > DUR - 600 ? Math.max(0, (DUR - t) / 600) : 1;
+    for (const b of bits) {
+      b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+      ctx.fillStyle = b.col; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r)) + 1);
+      ctx.restore();
+    }
+    if (t < DUR) confettiRaf = requestAnimationFrame(frame); else stopConfetti();
+  })(t0);
+}
+
+$("startBtn").addEventListener("click", startRun);
 $("nextBtn").addEventListener("click", next);
-$("againBtn").addEventListener("click", startRound);
-$("homeBtn").addEventListener("click", () => { bestLine(); show("start"); });
+$("againBtn").addEventListener("click", startRun);
 document.addEventListener("keydown", e => {
   if ($("play").hidden) return;
   if (!answered && e.key >= "1" && e.key <= "4") { e.preventDefault(); answer(parseInt(e.key, 10) - 1); }
